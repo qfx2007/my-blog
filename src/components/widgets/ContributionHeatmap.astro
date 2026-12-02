@@ -13,11 +13,16 @@ try {
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 const stored = payload.contributions ?? {};
-const values = Array.from({ length: 30 }, (_, index) => {
+const rows = 3;
+const columns = 10;
+// 以网格中线划分左右：前半列的提示显示在格子右侧，后半列显示在左侧
+const leftColumns = Math.ceil(columns / 2);
+const values = Array.from({ length: rows * columns }, (_, index) => {
   const date = new Date(today);
-  date.setDate(today.getDate() - (29 - index));
+  date.setDate(today.getDate() - (rows * columns - 1 - index));
   const key = date.toISOString().slice(0, 10);
-  return [key, stored[key] ?? 0] as [string, number];
+  const side = Math.floor(index / rows) < leftColumns ? 'tip-right' : 'tip-left';
+  return [key, stored[key] ?? 0, side] as [string, number, string];
 });
 const max = Math.max(1, ...values.map(([, count]) => count));
 const total = values.reduce((sum, [, count]) => sum + count, 0);
@@ -36,11 +41,10 @@ const format = new Intl.DateTimeFormat('zh-CN', {
     <span>最近30天: {total} 次</span>
   </header>
   <div class="contribution-grid">
-    {values.map(([date, count]) => (
+    {values.map(([date, count, side]) => (
       <time
         datetime={date}
-        class={`contribution-day level-${level(count)}`}
-        title={`${format.format(new Date(`${date}T12:00:00+08:00`))} · 共${count}次贡献`}
+        class={`contribution-day level-${level(count)} ${side}`}
         aria-label={`${format.format(new Date(`${date}T12:00:00+08:00`))} · 共${count}次贡献`}
         role="button"
         tabindex="0"
@@ -92,11 +96,12 @@ const format = new Intl.DateTimeFormat('zh-CN', {
     background: var(--paper-control);
   }
 
+  /* 默认（左半列格子）：提示出现在格子右手边 */
   .contribution-day::after {
     position: absolute;
     z-index: 2;
-    bottom: calc(100% + 6px);
-    left: 50%;
+    top: 50%;
+    left: calc(100% + 6px);
     width: max-content;
     max-width: 180px;
     padding: 5px 7px;
@@ -109,20 +114,30 @@ const format = new Intl.DateTimeFormat('zh-CN', {
     content: attr(aria-label);
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, 4px);
+    transform: translate(-4px, -50%);
     transition:
       opacity 120ms ease,
       transform 120ms ease;
   }
 
-  .contribution-day.is-active::after {
-    opacity: 1;
-    transform: translate(-50%, 0);
+  /* 右半列格子：提示出现在格子左手边 */
+  .contribution-day.tip-left::after {
+    left: auto;
+    right: calc(100% + 6px);
+    transform: translate(4px, -50%);
   }
 
+  .contribution-day.is-active::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  /* 桌面端用 hover 展示自定义提示，替代原生 title */
   @media (min-width: 821px) {
-    .contribution-day::after {
-      display: none;
+    .contribution-day:hover::after,
+    .contribution-day:focus-visible::after {
+      opacity: 1;
+      transform: translate(0, -50%);
     }
   }
   .contribution-legend {
