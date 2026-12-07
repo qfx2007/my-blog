@@ -1,0 +1,137 @@
+/* 演示区域的基础布局 */
+.theme-demo {
+  --demo-bg: #f5f7fb;
+  --demo-text: #202536;
+  --demo-muted: #687386;
+  --demo-border: #dce3ee;
+  --demo-button-bg: #4263eb;
+  --demo-button-text: #ffffff;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 180px;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  overflow: hidden;
+  border: 1px solid var(--demo-border);
+  border-radius: 16px;
+  background: var(--demo-bg);
+  color: var(--demo-text);
+  view-transition-name: theme-demo;
+}
+
+/* 浅色主题 */
+.theme-demo[data-theme='light'] {
+  --demo-bg: #f5f7fb;
+  --demo-text: #202536;
+  --demo-muted: #687386;
+  --demo-border: #dce3ee;
+  --demo-button-bg: #4263eb;
+  --demo-button-text: #ffffff;
+}
+
+/* 深色主题 */
+.theme-demo[data-theme='dark'] {
+  --demo-bg: #171b27;
+  --demo-text: #f1f3f8;
+  --demo-muted: #a7b0c0;
+  --demo-border: #343b4c;
+  --demo-button-bg: #91a7ff;
+  --demo-button-text: #171b27;
+}
+
+.theme-demo__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.theme-demo__eyebrow {
+  color: var(--demo-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.theme-demo__title {
+  color: var(--demo-text);
+  font-size: clamp(1rem, 2.5vw, 1.3rem);
+  line-height: 1.5;
+}
+
+.theme-demo__description {
+  color: var(--demo-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.theme-demo button {
+  flex: 0 0 auto;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--demo-button-bg);
+  color: var(--demo-button-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 160ms ease;
+}
+
+.theme-demo button:hover {
+  filter: brightness(1.08);
+}
+
+.theme-demo button:focus-visible {
+  outline: 3px solid var(--demo-button-bg);
+  outline-offset: 4px;
+}
+
+/* 让指定演示区域参与 View Transition。 */
+::view-transition-group(theme-demo) {
+  animation-duration: 680ms;
+}
+
+::view-transition-old(theme-demo) {
+  animation: none;
+}
+
+::view-transition-new(theme-demo) {
+  animation: theme-circle-reveal 680ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 50%));
+  }
+
+  to {
+    clip-path: circle(
+      var(--theme-reveal-radius, 150vmax) at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 50%)
+    );
+  }
+}
+
+/* 小屏幕下改为纵向排列。 */
+@media (max-width: 520px) {
+  .theme-demo {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* 尊重用户的减少动态效果偏好。 */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(theme-demo),
+  ::view-transition-new(theme-demo) {
+    animation-duration: 1ms;
+  }
+
+  .theme-demo button {
+    transition: none;
+  }
+}
