@@ -38,7 +38,7 @@ render = "katex" # "katex" | "mathjax"
 
 [config.comments]
 enabled = true
-provider = "giscus"
+provider = "waline"
 show_on_posts = true
 
 [config.search]
@@ -112,9 +112,9 @@ label = "comment"
 theme = "github-light"
 
 [config.comments.waline]
-server_url = ""
+server_url = "https://waline.20070228.xyz"
 lang = "zh-CN"
-dark = "html.dark"
+dark = "html[data-theme='dark']"
 pageview = true
 comment = true
 

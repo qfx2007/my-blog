@@ -14,15 +14,19 @@ const { config } = Astro.props;
   import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
 
   let walineInstance;
+  let mountedEl;
 
   const mountWaline = () => {
     const container = document.querySelector('#waline');
 
     if (!container) {
+      walineInstance?.destroy?.();
+      walineInstance = undefined;
+      mountedEl = null;
       return;
     }
 
-    if (walineInstance) {
+    if (mountedEl === container && walineInstance) {
       walineInstance.update({
         path: window.location.pathname,
         pageview: config.pageview,
@@ -31,6 +35,11 @@ const { config } = Astro.props;
       return;
     }
 
+    if (walineInstance) {
+      walineInstance.destroy?.();
+    }
+
+    mountedEl = container;
     walineInstance = init({
       el: '#waline',
       serverURL: config.server_url,
@@ -38,6 +47,7 @@ const { config } = Astro.props;
       dark: config.dark,
       pageview: config.pageview,
       comment: config.comment,
+      login: 'enable',
     });
   };
 
