@@ -138,6 +138,7 @@ const defaultWalineConfig = {
   dark: 'html.dark',
   pageview: true,
   comment: true,
+  reaction: [] as string[],
 };
 
 const defaultCommentsConfig = {
@@ -371,6 +372,7 @@ const siteConfig = defineCollection({
             dark: z.string().optional().default('html.dark'),
             pageview: z.boolean().optional().default(true),
             comment: z.boolean().optional().default(true),
+            reaction: z.array(z.string()).optional().default([]),
           })
           .optional()
           .default(defaultWalineConfig),

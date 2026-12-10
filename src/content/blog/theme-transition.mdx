@@ -1,0 +1,222 @@
+---
+title: '圆形扩散动画'
+description: '使用 View Transitions API 与 CSS 实现从指定位置向外扩散的过渡效果，并尝试将它应用到网站主题切换中。'
+date: '2026-10-28'
+draft: false
+tags:
+  - UI设计
+categories:
+  - 技术笔记
+series:
+  - UI设计与动画
+comments: true
+sidebar:
+  enable: true
+  toc: true
+  relatedPosts: true
+---
+
+最近在尝试给网站增加一些有意思的 UI 动画。相比直接切换页面颜色，从某个位置向外扩散、逐渐覆盖整个区域的效果会更有层次感。
+
+这种效果通常可以称为**圆形扩散动画**。它不一定只用于主题切换，也可以用于弹窗展开、页面区域切换、图片或背景替换等场景。只要调整扩散的起点、颜色和覆盖范围，就能得到不同的视觉效果。
+
+这篇文章以网站主题切换为例，记录一下圆形扩散动画的实现思路，以及几个可以调整的地方。
+
+## 效果演示
+
+<link rel="stylesheet" href="/demos/theme-transition.css" />
+
+<div class="theme-demo" data-theme-demo data-theme="light">
+  <div class="theme-demo__content">
+    <span class="theme-demo__eyebrow">THEME TRANSITION</span>
+    <strong class="theme-demo__title">让主题从点击位置开始变化</strong>
+    <span class="theme-demo__description">点击右侧按钮，在浅色与深色主题之间切换。</span>
+  </div>
+  <button type="button" aria-pressed="false">切换主题</button>
+</div>
+
+<script src="/demos/theme-transition.js"></script>
+
+点击按钮后，新的主题会从按钮中心向外扩散，逐渐覆盖整个演示区域。再次点击即可切换回另一种主题。
+
+如果浏览器不支持 View Transitions API，演示仍然可以切换主题，只是不播放圆形扩散动画。
+
+## 实现原理
+
+这个效果主要由 JavaScript 和 CSS 两部分配合完成：
+
+- **JavaScript**：监听按钮点击、判断下一种主题、计算扩散起点，并调用浏览器的视图过渡 API。
+- **CSS**：设置不同主题的颜色，并通过 `clip-path: circle()` 控制新主题从指定位置逐渐展开。
+
+### 1. 切换主题状态
+
+首先，获取演示区域和内部的按钮：
+
+~~~js
+const demo = document.querySelector('[data-theme-demo]');
+const button = demo?.querySelector('button');
+~~~
+
+点击按钮时，根据当前主题决定下一次要切换的状态：
+
+~~~js
+const next = demo.dataset.theme === 'dark' ? 'light' : 'dark';
+~~~
+
+这里使用 `data-theme` 属性保存当前主题。当前是 `dark`，下一次切换为 `light`；当前是 `light`，下一次切换为 `dark`。
+
+真正修改主题的操作放在 `applyTheme()` 中：
+
+~~~js
+const applyTheme = () => {
+  demo.dataset.theme = next;
+  button.setAttribute('aria-pressed', String(next === 'dark'));
+};
+~~~
+
+演示区域的 CSS 会根据 `data-theme` 的值，应用对应的背景色、文字颜色和按钮颜色。
+
+### 2. 获取圆形扩散的起点
+
+为了让动画从按钮位置开始，需要先计算按钮的中心坐标：
+
+~~~js
+const demoRect = demo.getBoundingClientRect();
+const buttonRect = button.getBoundingClientRect();
+
+const x = buttonRect.left + buttonRect.width / 2 - demoRect.left;
+const y = buttonRect.top + buttonRect.height / 2 - demoRect.top;
+~~~
+
+`getBoundingClientRect()` 可以获取元素相对于浏览器视口的位置和尺寸。按钮中心坐标减去演示区域左上角坐标，就得到了按钮中心相对于演示区域的位置。
+
+接下来，将坐标保存为 CSS 自定义属性：
+
+~~~js
+document.documentElement.style.setProperty('--theme-reveal-x', `${x}px`);
+document.documentElement.style.setProperty('--theme-reveal-y', `${y}px`);
+~~~
+
+这样，CSS 就可以读取这两个变量，确定圆形扩散的起点。
+
+为了确保圆形最终能够覆盖演示区域，还需要计算从起点到四个角落的最大距离：
+
+~~~js
+const radius = Math.ceil(Math.max(
+  Math.hypot(x, y),
+  Math.hypot(demoRect.width - x, y),
+  Math.hypot(x, demoRect.height - y),
+  Math.hypot(demoRect.width - x, demoRect.height - y)
+));
+
+document.documentElement.style.setProperty('--theme-reveal-radius', `${radius}px`);
+~~~
+
+这个半径能够覆盖演示区域的四个角落，避免动画结束后仍有部分旧主题露出来。
+
+### 3. 使用 View Transitions API
+
+坐标准备好之后，就可以执行主题切换：
+
+~~~js
+if (document.startViewTransition) {
+  document.startViewTransition(() => {
+    applyTheme();
+  });
+} else {
+  applyTheme();
+}
+~~~
+
+`document.startViewTransition()` 是浏览器提供的 **View Transitions API（视图过渡 API）**。它负责协调页面状态变化前后的视图快照。传入的回调函数会执行真正的主题修改，浏览器再根据对应的 CSS 规则展示过渡效果。
+
+需要注意：`startViewTransition()` 本身不会自动产生圆形扩散。它负责组织切换前后的画面，圆形从哪里开始、如何扩大，则由 CSS 控制。
+
+### 4. 使用 CSS 实现圆形扩散
+
+这里使用 `clip-path: circle()` 控制新主题画面的可见范围：
+
+~~~css
+::view-transition-new(theme-demo) {
+  animation: theme-circle-reveal 680ms ease-out both;
+}
+
+@keyframes theme-circle-reveal {
+  from {
+    clip-path: circle(
+      0 at var(--theme-reveal-x) var(--theme-reveal-y)
+    );
+  }
+
+  to {
+    clip-path: circle(
+      var(--theme-reveal-radius)
+      at var(--theme-reveal-x) var(--theme-reveal-y)
+    );
+  }
+}
+~~~
+
+可以把它理解为两个状态：
+
+1. 动画开始时，圆形半径为 `0`，新主题画面几乎不可见。
+2. 动画结束时，圆形扩大到计算好的半径，新主题覆盖整个演示区域。
+
+这里使用 `::view-transition-new(theme-demo)` 选择新主题对应的视图快照。配合 `view-transition-name: theme-demo`，浏览器就能识别需要单独过渡的演示区域。
+
+### 5. 调整主题颜色
+
+颜色由 CSS 控制，不需要修改 JavaScript。
+
+浅色主题可以这样设置：
+
+~~~css
+.theme-demo[data-theme="light"] {
+  --demo-bg: #f5f7fb;
+  --demo-text: #202536;
+  --demo-muted: #687386;
+  --demo-border: #dce3ee;
+  --demo-button-bg: #4263eb;
+  --demo-button-text: #ffffff;
+}
+~~~
+
+深色主题则使用另一组颜色：
+
+~~~css
+.theme-demo[data-theme="dark"] {
+  --demo-bg: #171b27;
+  --demo-text: #f1f3f8;
+  --demo-muted: #a7b0c0;
+  --demo-border: #343b4c;
+  --demo-button-bg: #91a7ff;
+  --demo-button-text: #171b27;
+}
+~~~
+
+如果想换成其他配色，只需要修改这些 CSS 变量即可。例如，可以把按钮颜色改成绿色，也可以把浅色主题的背景换成淡蓝色。
+
+## 可调整的内容
+
+| 调整内容 | 对应位置 | 作用 |
+|---|---|---|
+| 扩散起点 | `--theme-reveal-x`、`--theme-reveal-y` | 改变圆形从哪里开始 |
+| 扩散范围 | `--theme-reveal-radius` | 控制圆形最终覆盖的区域 |
+| 动画速度 | `680ms` | 控制扩散动画的持续时间 |
+| 主题背景色 | `--demo-bg` | 修改浅色或深色主题背景 |
+| 文字颜色 | `--demo-text`、`--demo-muted` | 修改标题和辅助文字颜色 |
+| 按钮颜色 | `--demo-button-bg`、`--demo-button-text` | 修改按钮背景和文字颜色 |
+
+目前演示将按钮中心作为扩散起点。如果想从演示区域中心开始，可以将 JavaScript 中的 `x`、`y` 改为演示区域宽度和高度的一半；如果想从其他位置开始，也可以根据需要调整坐标。
+
+## 小结
+
+圆形扩散动画的核心并不复杂：JavaScript 负责确定切换状态和扩散位置，View Transitions API 负责协调新旧画面，CSS 则负责控制圆形的扩散过程。
+
+这次以主题切换作为演示场景，但这种效果并不局限于深色和浅色主题。以后在弹窗展开、背景替换或页面内容切换时，也可以尝试类似的实现方式。
+
+## 参考资料
+
+- [Magic UI：Animated Theme Toggler](https://magicui.design/docs/components/animated-theme-toggler)：参考圆形扩散式主题切换的交互效果。
+- [MDN：View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API)：了解浏览器视图过渡 API。
+- [MDN：clip-path](https://developer.mozilla.org/zh-CN/docs/Web/CSS/clip-path)：了解 CSS 裁剪路径及圆形裁剪。

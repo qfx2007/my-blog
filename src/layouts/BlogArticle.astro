@@ -7,6 +7,7 @@ import ScrollToTopButton from '../components/ScrollToTopButton.astro';
 import TableOfContents from '../components/blog/TableOfContents.astro';
 import BaseHead from '../components/BaseHead.astro';
 import CommentSection from '../components/comments/CommentSection.astro';
+import BottomActionBar from '../components/blog/BottomActionBar.astro';
 import MermaidRenderer from '@navfolio/mdx-components/MermaidRenderer.astro';
 import ZoomableImage from '@navfolio/mdx-components/ZoomableImage.astro';
 import { getThemePalette, getSiteConfig } from '../data/site';
@@ -211,10 +212,15 @@ const hasSidebar = shouldRenderSidebar && hasToc;
             </nav>
           )}
         </article>
-        {hasRelatedPosts && <RelatedPosts posts={relatedPosts} class="article-after-related" />}
-        {shouldMountCommentSection && (
-          <CommentSection frontmatter={post.data} pathname={Astro.url.pathname} />
-        )}
+        <div class="article-bottom-flow">
+          <div class="article-bottom-flow-actions">
+            <BottomActionBar config={comments.waline} pathname={Astro.url.pathname} />
+          </div>
+          {hasRelatedPosts && <RelatedPosts posts={relatedPosts} class="article-after-related" />}
+          {shouldMountCommentSection && (
+            <CommentSection frontmatter={post.data} pathname={Astro.url.pathname} />
+          )}
+        </div>
       </div>
 
       {hasSidebar && (
@@ -230,3 +236,23 @@ const hasSidebar = shouldRenderSidebar && hasToc;
     <MermaidRenderer />
   </body>
 </html>
+
+<style>
+  /* 固定文章正文之后各模块的阅读顺序，便于后续继续扩展转发等互动。 */
+  .article-bottom-flow {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .article-bottom-flow-actions {
+    order: 0;
+  }
+
+  .article-bottom-flow :global(.article-after-related) {
+    order: 1;
+  }
+
+  .article-bottom-flow :global(.comment-section) {
+    order: 2;
+  }
+</style>

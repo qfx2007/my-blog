@@ -1,20 +1,151 @@
 ---
 import { Heart, Link2, Share2, ThumbsDown } from 'lucide-astro';
+import type { CommentsConfig } from '../../utils/comments';
 import '@navfolio/theme-default/styles/blog-bottom-action-bar.css';
+
+interface Props {
+  config: CommentsConfig['waline'];
+  pathname: string;
+}
+
+const { config, pathname } = Astro.props;
 ---
 
 <div class="bottom-action-bar" aria-label="Article feedback actions">
   <span>Was this helpful?</span>
-  <button type="button" aria-label="Like article">
+  <button
+    type="button"
+    class="article-like"
+    aria-label="为这篇文章点赞吧！"
+    title="为这篇文章点赞吧！"
+  >
     <Heart size={17} />
   </button>
-  <button type="button" aria-label="Dislike article">
+  <button type="button" aria-label="暂不喜欢这篇文章">
     <ThumbsDown size={17} />
   </button>
-  <button type="button" aria-label="Share article">
+  <button type="button" class="article-share" aria-label="转发这篇文章" title="转发这篇文章">
     <Share2 size={17} />
   </button>
-  <button type="button" aria-label="Copy article link">
+  <button type="button" class="article-copy-link" aria-label="复制文章链接" title="复制文章链接">
     <Link2 size={17} />
   </button>
+  <div id="article-reaction-backend" class="article-reaction-backend" aria-hidden="true"></div>
 </div>
+
+<script type="module" define:vars={{ config, pathname }}>
+  import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+
+  const reactionHost = document.querySelector('#article-reaction-backend');
+  const likeButton = document.querySelector('.article-like');
+  const reactionIcon = '/images/icons/waline-like.svg';
+
+  const showToast = (message) => {
+    let toast = document.querySelector('.navfolio-interaction-toast');
+
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'navfolio-interaction-toast';
+      document.body.append(toast);
+    }
+
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    window.setTimeout(() => toast?.classList.remove('is-visible'), 1800);
+  };
+
+  if (reactionHost && config.server_url) {
+    const waline = init({
+      el: '#article-reaction-backend',
+      serverURL: config.server_url,
+      path: pathname.endsWith('/') ? pathname : `${pathname}/`,
+      comment: false,
+      pageview: false,
+      reaction: [reactionIcon],
+      locale: {
+        reactionTitle: '',
+        reaction0: '',
+      },
+    });
+
+    const observer = new MutationObserver(() => {
+      const item = reactionHost.querySelector('.wl-reaction-item');
+
+      if (!item || item.dataset.navfolioReady === 'true') return;
+
+      item.dataset.navfolioReady = 'true';
+      let wasActive = item.classList.contains('active');
+
+      new MutationObserver(() => {
+        const isActive = item.classList.contains('active');
+
+        if (isActive && !wasActive) showToast('感谢你的喜欢！');
+        wasActive = isActive;
+      }).observe(item, { attributes: true, attributeFilter: ['class'] });
+
+      likeButton?.addEventListener('click', () => item.click());
+    });
+
+    observer.observe(reactionHost, { childList: true, subtree: true });
+    window.addEventListener('pagehide', () => {
+      observer.disconnect();
+      waline.destroy?.();
+    });
+  }
+
+  const share = document.querySelector('.article-share');
+  const copy = document.querySelector('.article-copy-link');
+
+  share?.addEventListener('click', async () => {
+    const shareData = { title: document.title, url: window.location.href };
+
+    if (navigator.share) {
+      await navigator.share(shareData).catch(() => undefined);
+      return;
+    }
+
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('文章链接已复制！');
+  });
+
+  copy?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('文章链接已复制！');
+  });
+</script>
+
+<style is:global>
+  /* 只让 Waline 处理点赞请求，避免它改变原有互动栏的视觉布局。 */
+  .article-reaction-backend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .navfolio-interaction-toast {
+    position: fixed;
+    z-index: 100;
+    left: 50%;
+    bottom: 28px;
+    padding: 9px 14px;
+    border: 1px solid var(--paper-line-strong);
+    border-radius: 999px;
+    background: var(--paper-nav);
+    color: var(--paper-ink);
+    box-shadow: var(--paper-shadow);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+
+  .navfolio-interaction-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>

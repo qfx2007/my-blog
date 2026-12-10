@@ -14,33 +14,87 @@ const { config } = Astro.props;
   import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
 
   let walineInstance;
+  let mountedEl;
+
+  // 统一保留文章路由的结尾斜杠，确保导入数据与线上查询使用同一 path。
+  const getCommentPath = () => {
+    const pathname = window.location.pathname || '/';
+
+    return pathname === '/' || pathname.endsWith('/') ? pathname : `${pathname}/`;
+  };
 
   const mountWaline = () => {
     const container = document.querySelector('#waline');
 
     if (!container) {
+      walineInstance?.destroy?.();
+      walineInstance = undefined;
+      mountedEl = undefined;
       return;
     }
 
-    if (walineInstance) {
+    const path = getCommentPath();
+
+    if (mountedEl === container && walineInstance) {
       walineInstance.update({
-        path: window.location.pathname,
-        pageview: config.pageview,
+        path,
+        // 阅读统计由 PageView.astro 统一负责，避免 Waline 重复增加访问次数。
+        pageview: false,
         comment: config.comment,
+        login: 'enable',
       });
       return;
     }
 
+    if (walineInstance) {
+      walineInstance.destroy?.();
+    }
+
+    mountedEl = container;
     walineInstance = init({
       el: '#waline',
       serverURL: config.server_url,
       lang: config.lang,
       dark: config.dark,
-      pageview: config.pageview,
+      // 阅读统计由 PageView.astro 统一负责，避免 Waline 重复增加访问次数。
+      pageview: false,
       comment: config.comment,
+      login: 'enable',
+      path,
+      locale: {
+        logout: '退出登录',
+      },
     });
   };
 
   mountWaline();
   document.addEventListener('astro:page-load', mountWaline);
 </script>
+
+<style is:global></style>
+
+<style is:global>
+  /* 保留 Waline 原生头像旁的退出按钮，避免被主题样式隐藏。 */
+  #waline .wl-login-info .wl-avatar {
+    position: relative;
+  }
+
+  #waline .wl-login-info .wl-logout-btn {
+    display: grid !important;
+    place-items: center;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 1;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+  }
+
+  #waline .wl-login-info .wl-logout-btn:hover,
+  #waline .wl-login-info .wl-logout-btn:focus {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+</style>
