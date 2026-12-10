@@ -14,8 +14,8 @@ const showPageView = shouldRenderWalinePageView(comments);
 ---
 
 {showPageView && (
-  <MetadataItem kind="default" class="page-view">
-    阅读{' '}
+  <MetadataItem kind="pageview" class="page-view">
+    阅读数{' '}
     <span class="waline-pageview-count" data-path={pathname} aria-live="polite">
       --
     </span>

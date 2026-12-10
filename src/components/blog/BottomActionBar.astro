@@ -1,5 +1,5 @@
 ---
-import { Heart, Link2, Share2, ThumbsDown } from 'lucide-astro';
+import { Heart, Link2, Share2 } from 'lucide-astro';
 import type { CommentsConfig } from '../../utils/comments';
 import '@navfolio/theme-default/styles/blog-bottom-action-bar.css';
 
@@ -12,18 +12,19 @@ const { config, pathname } = Astro.props;
 ---
 
 <div class="bottom-action-bar" aria-label="Article feedback actions">
-  <span>Was this helpful?</span>
+  <span>寸纸留痕，和君共赏，静候回响</span>
   <button
     type="button"
     class="article-like"
     aria-label="为这篇文章点赞吧！"
     title="为这篇文章点赞吧！"
   >
+    <span class="article-like-count" aria-hidden="true">
+      0
+    </span>
     <Heart size={17} />
   </button>
-  <button type="button" aria-label="暂不喜欢这篇文章">
-    <ThumbsDown size={17} />
-  </button>
+
   <button type="button" class="article-share" aria-label="转发这篇文章" title="转发这篇文章">
     <Share2 size={17} />
   </button>
@@ -76,12 +77,31 @@ const { config, pathname } = Astro.props;
       item.dataset.navfolioReady = 'true';
       let wasActive = item.classList.contains('active');
 
+      const syncLikeState = () => {
+        const count = item.querySelector('.wl-reaction-votes')?.textContent?.trim() ?? '0';
+        const isActive = item.classList.contains('active');
+
+        likeButton?.classList.toggle('is-liked', isActive);
+        likeButton?.setAttribute('aria-pressed', String(isActive));
+        const countElement = likeButton?.querySelector('.article-like-count');
+        if (countElement) countElement.textContent = count || '0';
+      };
+
+      syncLikeState();
+
       new MutationObserver(() => {
         const isActive = item.classList.contains('active');
 
         if (isActive && !wasActive) showToast('感谢你的喜欢！');
         wasActive = isActive;
-      }).observe(item, { attributes: true, attributeFilter: ['class'] });
+        syncLikeState();
+      }).observe(item, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributeFilter: ['class'],
+      });
 
       likeButton?.addEventListener('click', () => item.click());
     });
@@ -123,6 +143,33 @@ const { config, pathname } = Astro.props;
     overflow: hidden;
     opacity: 0;
     pointer-events: none;
+  }
+
+  .article-like {
+    position: relative;
+  }
+
+  .article-like-count {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    min-width: 14px;
+    padding: 1px 3px;
+    border-radius: 999px;
+    background: var(--paper-accent);
+    color: var(--paper-surface);
+    font-family: var(--font-meta);
+    font-size: 0.62rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .article-like.is-liked {
+    color: var(--paper-accent);
+  }
+
+  .article-like.is-liked svg {
+    fill: currentColor;
   }
 
   .navfolio-interaction-toast {
