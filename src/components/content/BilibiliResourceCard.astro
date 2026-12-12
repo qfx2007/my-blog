@@ -1,0 +1,359 @@
+---
+import { CalendarDays, ExternalLink, Eye, Heart, Link2Off, Play } from 'lucide-astro';
+
+interface Props {
+  url?: string;
+  title?: string;
+  uploader?: string;
+  cover?: string;
+  views?: string;
+  likes?: string;
+  updatedAt?: string;
+}
+
+const { url, title, uploader, cover, views, likes, updatedAt } = Astro.props;
+const sourceUrl = url?.trim() ?? '';
+const snapshotReady = [sourceUrl, title, uploader, cover, views, likes, updatedAt].every(
+  (value) => typeof value === 'string' && value.trim().length > 0,
+);
+---
+
+<aside class="bilibili-resource" data-bilibili-resource>
+  {snapshotReady ? (
+    <article class="bilibili-resource__card" data-bilibili-card>
+      <div class="bilibili-resource__brand-row">
+        <span class="bilibili-resource__brand">BILIBILI</span>
+        <span class="bilibili-resource__eyebrow">课程参考</span>
+      </div>
+
+      <div class="bilibili-resource__main">
+        <a
+          class="bilibili-resource__cover-link"
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`在 B 站打开：${title}`}
+        >
+          <img
+            class="bilibili-resource__cover"
+            src={cover}
+            alt={`${title}视频封面`}
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+            data-bilibili-cover
+          />
+          <span class="bilibili-resource__cover-mark" aria-hidden="true">
+            <Play size={15} fill="currentColor" strokeWidth={1.8} />
+          </span>
+        </a>
+
+        <div class="bilibili-resource__body">
+          <p class="bilibili-resource__label">学习资料 · 视频课程</p>
+          <h3>{title}</h3>
+          <p class="bilibili-resource__uploader">UP 主：{uploader}</p>
+
+          <dl class="bilibili-resource__stats">
+            <div>
+              <dt>
+                <Eye size={14} strokeWidth={1.8} aria-hidden="true" />
+                播放
+              </dt>
+              <dd>{views}</dd>
+            </div>
+            <div>
+              <dt>
+                <Heart size={14} strokeWidth={1.8} aria-hidden="true" />
+                点赞
+              </dt>
+              <dd>{likes}</dd>
+            </div>
+            <div>
+              <dt>
+                <CalendarDays size={14} strokeWidth={1.8} aria-hidden="true" />
+                数据更新
+              </dt>
+              <dd>{updatedAt}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </article>
+  ) : null}
+
+  <div class="bilibili-resource__fallback" data-bilibili-fallback hidden={snapshotReady}>
+    <div class="bilibili-resource__fallback-icon" aria-hidden="true">
+      <Link2Off size={18} strokeWidth={1.8} />
+    </div>
+    <div class="bilibili-resource__fallback-copy">
+      <strong>课程信息暂时不可用</strong>
+      <span>封面或统计数据无法获取，已保留原始课程链接。</span>
+    </div>
+    {sourceUrl ? (
+      <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+        课程链接：点击这里跳转
+        <ExternalLink size={14} strokeWidth={1.8} aria-hidden="true" />
+      </a>
+    ) : null}
+  </div>
+</aside>
+
+<script>
+  document.querySelectorAll('[data-bilibili-resource]').forEach((resource) => {
+    const card = resource.querySelector('[data-bilibili-card]');
+    const fallback = resource.querySelector('[data-bilibili-fallback]');
+    const cover = resource.querySelector('[data-bilibili-cover]');
+
+    if (!(card instanceof HTMLElement) || !(fallback instanceof HTMLElement)) return;
+    if (!(cover instanceof HTMLImageElement)) return;
+
+    const showFallback = () => {
+      card.hidden = true;
+      fallback.hidden = false;
+    };
+
+    cover.addEventListener('error', showFallback, { once: true });
+    if (cover.complete && cover.naturalWidth === 0) showFallback();
+  });
+</script>
+
+<style>
+  /* 课程卡片沿用文章的纸张感变量，保持内容优先和主题切换一致。 */
+  .bilibili-resource {
+    /* 显式扣除左右留白，确保调整间距时卡片宽度同步变化。 */
+    width: calc(100% - 80px);
+    margin: 28px 40px 34px;
+    box-sizing: border-box;
+  }
+
+  .bilibili-resource__card,
+  .bilibili-resource__fallback {
+    overflow: hidden;
+    border: 1px solid var(--paper-line-strong);
+    border-radius: 10px;
+    background: var(--paper-surface);
+    color: var(--paper-ink);
+    box-shadow: var(--paper-shadow);
+  }
+
+  .bilibili-resource__card {
+    padding: 16px;
+  }
+
+  .bilibili-resource__brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .bilibili-resource__brand,
+  .bilibili-resource__eyebrow,
+  .bilibili-resource__label {
+    font-family: var(--font-meta);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+  }
+
+  .bilibili-resource__brand {
+    color: var(--paper-accent);
+    font-weight: 700;
+  }
+
+  .bilibili-resource__eyebrow {
+    color: var(--paper-ink-faint);
+  }
+
+  .bilibili-resource__main {
+    display: grid;
+    grid-template-columns: minmax(190px, 35%) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .bilibili-resource__cover-link {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: 7px;
+    background: var(--paper-surface-muted);
+  }
+
+  .bilibili-resource__cover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 180ms ease;
+  }
+
+  .bilibili-resource__cover-link:hover .bilibili-resource__cover {
+    transform: scale(1.025);
+  }
+
+  .bilibili-resource__cover-mark {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.56);
+    border-radius: 50%;
+    background: rgba(36, 31, 25, 0.7);
+    color: #fffaf1;
+  }
+
+  .bilibili-resource__body {
+    min-width: 0;
+  }
+
+  .bilibili-resource__label {
+    margin: 0 0 7px;
+    color: var(--paper-accent);
+  }
+
+  .bilibili-resource__body h3 {
+    margin: 0;
+    color: var(--paper-ink);
+    font-family: var(--font-heading);
+    font-size: clamp(1.05rem, 2vw, 1.28rem);
+    line-height: 1.45;
+  }
+
+  .bilibili-resource__uploader {
+    margin: 8px 0 16px;
+    color: var(--paper-ink-soft);
+    font-size: 0.86rem;
+  }
+
+  .bilibili-resource__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin: 0;
+  }
+
+  .bilibili-resource__stats div {
+    display: grid;
+    gap: 3px;
+  }
+
+  .bilibili-resource__stats dt,
+  .bilibili-resource__stats dd {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+  }
+
+  .bilibili-resource__stats dt {
+    color: var(--paper-ink-faint);
+    font-family: var(--font-meta);
+    font-size: 0.68rem;
+  }
+
+  .bilibili-resource__stats dd {
+    color: var(--paper-ink);
+    font-family: var(--font-meta);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bilibili-resource__fallback > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+    color: var(--paper-accent);
+    font-family: var(--font-meta);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .bilibili-resource__fallback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--paper-surface-muted);
+  }
+
+  /* 显式覆盖 display:flex，保证正常状态不会同时显示失效提示。 */
+  .bilibili-resource__fallback[hidden] {
+    display: none;
+  }
+
+  .bilibili-resource__fallback-icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--paper-accent-soft);
+    color: var(--paper-accent);
+  }
+
+  .bilibili-resource__fallback-copy {
+    display: grid;
+    flex: 1 1 220px;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .bilibili-resource__fallback-copy strong {
+    color: var(--paper-ink);
+    font-size: 0.9rem;
+  }
+
+  .bilibili-resource__fallback-copy span {
+    color: var(--paper-ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .bilibili-resource__fallback > a {
+    flex: 0 0 auto;
+  }
+
+  .bilibili-resource__cover-link:focus-visible,
+  .bilibili-resource__fallback > a:focus-visible {
+    outline: 2px solid var(--paper-accent);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 640px) {
+    .bilibili-resource {
+      width: calc(100% - 40px);
+      margin-right: 20px;
+      margin-left: 20px;
+    }
+
+    .bilibili-resource__main {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+
+    .bilibili-resource__cover-link {
+      width: 100%;
+    }
+
+    .bilibili-resource__fallback > a {
+      flex-basis: 100%;
+      margin-left: 46px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bilibili-resource__cover {
+      transition: none;
+    }
+  }
+</style>
