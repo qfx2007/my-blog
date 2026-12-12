@@ -5,7 +5,8 @@ html {
 
 .blog-detail-page {
   min-height: 100vh;
-  overflow-x: hidden;
+  /* clip 只裁剪横向溢出，不创建会干扰 sticky 的滚动容器。 */
+  overflow-x: clip;
   background: var(--paper-detail-bg);
   color: var(--paper-ink);
 }
@@ -90,9 +91,22 @@ html {
 }
 
 .right-sidebar-inner {
+  /* 桌面端目录与页面底部的预留距离，可按需要调整。 */
+  --toc-bottom-gap: 70px;
   position: sticky;
   top: 96px;
+  bottom: var(--toc-bottom-gap);
   align-self: start;
+}
+
+.right-sidebar {
+  /* 让 sticky 的包含块覆盖文章主列，滚动到文章末尾前不提前结束。 */
+  align-self: stretch;
+}
+
+.right-sidebar-inner .toc-card .toc-list-wrap {
+  /* 目录内部滚动区域同步扣除底部间隙，避免内容重新贴到视口底部。 */
+  max-height: calc(100vh - 140px - var(--toc-bottom-gap));
 }
 
 .blog-card {
