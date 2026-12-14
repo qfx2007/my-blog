@@ -5,7 +5,7 @@ date: '2026-12-12'
 draft: false
 tags:
   - Spring
-  - 学习笔记
+  - SpringMVC
 categories:
   - 课程笔记
 series:
