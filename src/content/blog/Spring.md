@@ -1,15 +1,15 @@
 ---
 title: 'Spring'
-description: 'pring基础学习笔记：IOC、Bean 装配、注解注入，整合 Druid、MyBatis，AOP 与事务管理'
-date: '2026-12-11'
+description: 'Spring基础学习笔记：IOC、Bean 装配、注解注入，整合 Druid、MyBatis，AOP 与事务管理'
+date: '2026-12-1'
 draft: false
 tags:
-  - 计算机网络
+  - Spring
   - 学习笔记
 categories:
   - 课程笔记
 series:
-  - Spring
+  - Spring全家桶
 comments: true
 sidebar:
   enable: true
