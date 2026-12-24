@@ -16,7 +16,8 @@
   box-shadow: var(--paper-shadow-lift);
 }
 
-span {
+/* 仅作用于底部操作栏，避免覆盖文章公式和其他组件中的 span。 */
+.bottom-action-bar > span {
   margin-right: 4px;
   color: var(--paper-ink-soft);
   font-size: 0.86rem;
@@ -24,7 +25,7 @@ span {
   white-space: nowrap;
 }
 
-button {
+.bottom-action-bar > button {
   display: inline-grid;
   place-items: center;
   width: 38px;
@@ -37,7 +38,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+.bottom-action-bar > button:hover {
   background: var(--paper-control-hover);
   color: var(--paper-accent);
 }
@@ -50,11 +51,11 @@ button:hover {
     padding-left: 14px;
   }
 
-  span {
+  .bottom-action-bar > span {
     font-size: 0.8rem;
   }
 
-  button {
+  .bottom-action-bar > button {
     width: 34px;
     height: 34px;
     border-radius: 8px;
