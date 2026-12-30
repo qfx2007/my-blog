@@ -176,6 +176,8 @@
       if (!sakura || sakura.dataset.ready) return;
       sakura.dataset.ready = 'true';
       const petal = () => {
+        // 后台标签页不生成花瓣，避免动画暂停时花瓣堆积在页面顶部。
+        if (document.visibilityState === 'hidden') return;
         const node = document.createElement('i');
         node.className = 'petal';
         node.style.left = `${Math.random() * 100}%`;
@@ -186,7 +188,26 @@
         sakura.append(node);
         node.addEventListener('animationend', () => node.remove());
       };
-      setInterval(petal, 300);
+      let petalTimer = 0;
+      const startPetals = () => {
+        if (petalTimer || document.visibilityState === 'hidden') return;
+        petalTimer = window.setInterval(petal, 300);
+      };
+      const stopPetals = () => {
+        if (!petalTimer) return;
+        window.clearInterval(petalTimer);
+        petalTimer = 0;
+      };
+      // 离开标签页时暂停生成并清空残留花瓣，回来后再恢复。
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          stopPetals();
+          sakura.replaceChildren();
+        } else {
+          startPetals();
+        }
+      });
+      startPetals();
       for (let i = 0; i < 20; i++) setTimeout(petal, i * 450);
       document.addEventListener('click', (event) => {
         if (!clicks) return;
