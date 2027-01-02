@@ -7,7 +7,7 @@ tags:
   - Spring
   - SpringMVC
 categories:
-  - 课程笔记
+  - 技术笔记
 series:
   - Spring全家桶
 comments: true
